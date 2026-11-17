@@ -208,6 +208,15 @@ defmodule RM.FIRST.Event do
     Date.after?(finish, start)
   end
 
+  @doc "Whether team registration is enabled for the event"
+  @spec registration_enabled?(t) :: boolean
+  def registration_enabled?(event) do
+    %__MODULE__{settings: %EventSettings{registration: %RegistrationSettings{enabled: enabled}}} =
+      event
+
+    enabled
+  end
+
   @doc "Deadline for registering, in the event's local timezone"
   @spec registration_deadline(t) :: DateTime.t()
   def registration_deadline(event) do
@@ -238,7 +247,9 @@ defmodule RM.FIRST.Event do
   @doc "Whether registration is currently open"
   @spec registration_open?(t) :: boolean
   def registration_open?(event) do
-    registration_opening_passed?(event) and not registration_deadline_passed?(event)
+    registration_enabled?(event) and
+      registration_opening_passed?(event) and
+      not registration_deadline_passed?(event)
   end
 
   @doc "Start of registration, in the event's local timezone"
