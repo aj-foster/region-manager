@@ -73,6 +73,10 @@ defmodule RM.Account.Auth do
       (present?(event.local_league_id) and event.local_league_id in league_ids_with_events(user))
   end
 
+  def can?(%User{} = user, :event_registration_manage, %Event{} = event) do
+    event.region_id in region_ids(user)
+  end
+
   #
   # Event Resources
   #

@@ -87,6 +87,32 @@ defmodule RM.Account.AuthTest do
 
       refute Auth.can?(user(), :registration_settings_update, event)
     end
+
+    test "manual registration is restricted to the event's region admins" do
+      region_id = id()
+      league_id = id()
+      event = %FIRST.Event{region_id: region_id, local_league_id: league_id}
+
+      assert Auth.can?(
+               user(regions: [%FIRST.Region{id: region_id}]),
+               :event_registration_manage,
+               event
+             )
+
+      refute Auth.can?(
+               user(regions: [%FIRST.Region{id: id()}]),
+               :event_registration_manage,
+               event
+             )
+
+      refute Auth.can?(
+               user(league_assignments: [league_assignment(league_id, events: true)]),
+               :event_registration_manage,
+               event
+             )
+
+      refute Auth.can?(nil, :event_registration_manage, event)
+    end
   end
 
   describe "event resource access" do
