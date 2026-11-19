@@ -398,6 +398,26 @@ defmodule RMWeb.Live.Util do
     end
   end
 
+  # Require the current season to match the region's current season
+  #
+  # Must be called after :check_region and :check_season have run.
+  #
+  def on_mount(:require_current_season, _params, _session, socket) do
+    season = socket.assigns[:season]
+    region = socket.assigns[:region]
+
+    if season == region.current_season do
+      {:cont, socket}
+    else
+      league = socket.assigns[:local_league] || socket.assigns[:first_league]
+
+      socket
+      |> LiveView.put_flash(:error, "This page is only available for the current season")
+      |> LiveView.redirect(to: url_for([season, region, league]))
+      |> halt()
+    end
+  end
+
   # Require a valid season to be present in the URL
   #
   # Must be called after :setup_season has run.
