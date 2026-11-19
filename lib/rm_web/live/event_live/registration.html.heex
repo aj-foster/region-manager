@@ -173,7 +173,15 @@
       </p>
     </.card>
   <% end %>
+<% else %>
+  <.card spaced>
+    <p class="text-sm">
+      Registration for this event is not available in <strong>Region Manager</strong>.
+    </p>
+  </.card>
+<% end %>
 
+<%= if @registration_enabled || @registered_teams_count > 0 do %>
   <.title>
     Registered Teams ({@registered_teams_count})
     <:action>
@@ -193,7 +201,7 @@
     <.list>
       <:link
         :for={team <- @registered_teams}
-        navigate={url_for([@season, @region, @local_league, team])}
+        navigate={url_for([@season, team.region, team.league, team])}
       >
         <p>
           <strong>{team.number}</strong>
@@ -210,14 +218,7 @@
   <.card :if={@registered_teams_count == 0} spaced>
     <p class="italic text-sm">There are no teams registered for this event.</p>
   </.card>
-<% else %>
-  <.card spaced>
-    <p class="text-sm">
-      Registration for this event is not available in <strong>Region Manager</strong>.
-    </p>
-  </.card>
 <% end %>
-
 <.modal id="event-registration-team-list-info">
   <.title flush class="mb-4">About Team List</.title>
   <p class="my-4">
