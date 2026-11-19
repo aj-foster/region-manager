@@ -3,6 +3,50 @@
 Notable changes to this project will be documented in this file.
 Because this project does not utilize tagged releases, changes will be roughly grouped by date.
 
+## 2026-10-31
+
+You can now download or subscribe to calendars for league or region events.
+Event resources now include team check-in lists and QR codes for match schedules and email signups.
+
+Administrators can assign event directors to proposals, giving them access to manage those proposals.
+Changes to a proposal after submission are tracked and shown to administrators.
+
+## 2026-08-18
+
+Region and league pages now show recent news, and sent messages can be browsed in an archive.
+Administrators can draft, preview, and send email updates to subscribers, manage subscriptions, and set up region- or league-specific senders.
+Coaches can manage their subscription preferences.
+
+## 2026-05-27
+
+Team records and imports are now associated with a season.
+Hidden teams are omitted from public team lists and league statistics, and league assignments are carried forward when teams are imported for a new season.
+
+## 2025-09-23
+
+Event registration windows can now be scheduled farther in advance, and registration is prevented
+outside the configured open period.
+
+## 2025-01-21
+
+Teams can submit videos for event awards.
+Event settings control whether submissions are accepted and which award pool they are entered in; video submissions are also available through the API.
+
+## 2025-01-01
+
+Region and league pages now share unified views for teams, events, proposals, and venues, with navigation scoped to the selected season.
+League administrators can manage league settings, registration, and team assignments from these views.
+
+## 2024-10-01
+
+Events now have public information pages with team registration, registration status, and waitlist settings.
+Administrators can mark events as virtual, upload attachments to proposals, and update proposals after an event is published.
+
+## 2024-09-04
+
+Region and league administrators can view team and coach information and download team lists.
+League leaders can also manage reusable venue details separately from event proposals.
+
 ## 2024-08-19
 
 _Region Manager_ now has a complete workflow for proposing events:
