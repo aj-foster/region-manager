@@ -1315,7 +1315,8 @@ defmodule RMWeb.CoreComponents do
   """
   @spec url_for([term]) :: String.t()
   def url_for(segments) do
-    Enum.map_join(segments, &url_segment/1)
+    url = Enum.map_join(segments, &url_segment/1)
+    if url == "", do: "/", else: url
   end
 
   @spec url_segment(term) :: String.t()

@@ -186,6 +186,37 @@ defmodule RMWeb.Live.UtilTest do
     end
   end
 
+  describe "on_mount {:require, action, assign_key}" do
+    test "continues when the current user is authorized for the assigned resource" do
+      region = Factory.build(:region)
+      user = Factory.build(:user, regions: [region])
+      socket = socket(current_user: user, region: region)
+
+      assert {:cont, ^socket} =
+               Util.on_mount({:require, :team_update, :region}, %{}, %{}, socket)
+    end
+
+    test "halts with a flash and redirect when the current user is unauthorized" do
+      region = Factory.build(:region)
+      socket = socket(current_user: nil, region: region, season: 2025)
+
+      assert {:halt, socket} =
+               Util.on_mount({:require, :team_update, :region}, %{}, %{}, socket)
+
+      assert_redirect(
+        socket,
+        "/s/2025/r/#{Phoenix.Param.to_param(region)}",
+        "You are not authorized to perform this action"
+      )
+    end
+
+    test "raises when the resource assign is missing" do
+      assert_raise KeyError, fn ->
+        Util.on_mount({:require, :team_update, :region}, %{}, %{}, socket())
+      end
+    end
+  end
+
   describe "on_mount :setup_season" do
     test "assigns valid seasons without modifying the socket for absent or invalid values" do
       socket = socket(season: 2024)

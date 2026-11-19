@@ -295,7 +295,8 @@ defmodule RMWeb.Live.Util do
   end
 
   @doc false
-  @spec on_mount(term, map, map, Socket.t()) :: {:cont, Socket.t()}
+  @spec on_mount(term, map, map, Socket.t()) ::
+          {:cont, Socket.t()} | {:halt, Socket.t()}
   def on_mount(name, params, session, socket)
 
   # Fetch FIRST and local league records for the given league code
@@ -432,6 +433,30 @@ defmodule RMWeb.Live.Util do
         |> LiveView.redirect(to: ~p"/dashboard")
 
       {:halt, socket}
+    end
+  end
+
+  # Require the current user to be authorized for an action on an assigned resource
+  #
+  # For example: on_mount {RMWeb.Live.Util, {:require, :team_update, :region}}
+  # Must be called after :preload_user and after the resource assign has been set.
+  #
+  def on_mount({:require, action, assign_key}, _params, _session, socket)
+      when is_atom(action) and is_atom(assign_key) do
+    data = Map.fetch!(socket.assigns, assign_key)
+    user = socket.assigns[:current_user]
+
+    if RM.Account.Auth.can?(user, action, data) do
+      {:cont, socket}
+    else
+      season = socket.assigns[:season]
+      region = socket.assigns[:region]
+      league = socket.assigns[:local_league] || socket.assigns[:first_league]
+
+      socket
+      |> LiveView.put_flash(:error, "You are not authorized to perform this action")
+      |> LiveView.redirect(to: url_for([season, region, league]))
+      |> halt()
     end
   end
 
