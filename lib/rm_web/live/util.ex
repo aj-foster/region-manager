@@ -2,6 +2,7 @@ defmodule RMWeb.Live.Util do
   use RMWeb, :html
   import Ecto.Query
   import Phoenix.Component
+  import RMWeb.CoreComponents, only: [url_for: 1]
 
   alias Phoenix.Component
   alias Phoenix.LiveView
@@ -297,63 +298,79 @@ defmodule RMWeb.Live.Util do
   @spec on_mount(term, map, map, Socket.t()) :: {:cont, Socket.t()}
   def on_mount(name, params, session, socket)
 
+  # Fetch FIRST and local league records for the given league code
+  #
+  # Halts if the league is not found within the given region and season.
+  #
   def on_mount(:check_league, %{"league" => league_code}, _session, socket) do
-    region = socket.assigns[:region]
     season = socket.assigns[:season]
+    region = socket.assigns[:region]
 
     first_league = FIRST.get_league_by_code(region, league_code, season: season)
     local_league = Local.get_league_by_code(region, league_code, preload: [:settings])
 
-    socket = assign(socket, first_league: first_league, local_league: local_league)
-
     if is_nil(first_league) and is_nil(local_league) do
-      socket =
-        socket
-        |> LiveView.put_flash(:error, "League not found")
-        |> LiveView.redirect(to: ~p"/")
-
-      {:halt, socket}
+      socket
+      |> LiveView.put_flash(:error, "League not found")
+      |> LiveView.redirect(to: url_for([season, region]))
+      |> halt()
     else
-      {:cont, socket}
+      socket
+      |> assign(first_league: first_league, local_league: local_league)
+      |> cont()
     end
   end
 
+  def on_mount(:check_league, _params, _session, socket) do
+    socket
+    |> assign(first_league: nil, local_league: nil)
+    |> cont()
+  end
+
+  # Fetch the FIRST region record for the given region abbreviation
+  #
+  # Halts if the region is not found.
+  #
   def on_mount(:check_region, %{"region" => region_abbr}, _session, socket) do
     case FIRST.fetch_region_by_abbreviation(region_abbr) do
       {:ok, region} ->
-        {:cont, assign(socket, region: region)}
+        socket
+        |> assign(region: region)
+        |> cont()
 
       {:error, :region, :not_found} ->
-        socket =
-          socket
-          |> LiveView.put_flash(:error, "Region not found")
-          |> LiveView.redirect(to: ~p"/")
-
-        {:halt, socket}
+        socket
+        |> LiveView.put_flash(:error, "Region not found")
+        |> LiveView.redirect(to: ~p"/")
+        |> halt()
     end
   end
 
+  def on_mount(:check_region, _params, _session, socket), do: {:cont, assign(socket, region: nil)}
+
+  # Parse and validate the season from the URL
+  #
+  # Halts if the season is invalid.
+  #
   def on_mount(:check_season, %{"season" => season_str}, _session, socket) do
     case Integer.parse(season_str) do
       {season, ""} ->
-        {:cont, assign(socket, season: season)}
+        socket
+        |> assign(season: season)
+        |> cont()
 
       _else ->
-        socket =
-          socket
-          |> LiveView.put_flash(:error, "Invalid season in the URL")
-          |> LiveView.redirect(to: ~p"/")
-
-        {:halt, socket}
+        socket
+        |> LiveView.put_flash(:error, "Invalid season in the URL")
+        |> LiveView.redirect(to: ~p"/")
+        |> halt()
     end
   end
 
-  def on_mount(:check_league, _params, _session, socket),
-    do: {:cont, assign(socket, local_league: nil, first_league: nil)}
-
-  def on_mount(:check_region, _params, _session, socket), do: {:cont, assign(socket, region: nil)}
   def on_mount(:check_season, _params, _session, socket), do: {:cont, assign(socket, season: nil)}
 
+  # Preload the current user from the session
+  #
   def on_mount(:preload_user, _params, _session, socket) do
     case socket.assigns[:current_user] do
       %RM.Account.User{id: user_id} ->
@@ -364,23 +381,27 @@ defmodule RMWeb.Live.Util do
     end
   end
 
-  # Must be called after :preload_user
+  # Require the current user to be a system-level admin
+  #
+  # Must be called after :preload_user.
+  #
   def on_mount(:require_admin, _params, _session, socket) do
     user = socket.assigns[:current_user]
 
     if user && is_struct(user.admin, Account.Admin) do
       {:cont, socket}
     else
-      socket =
-        socket
-        |> LiveView.put_flash(:error, "You are not authorized to perform this action")
-        |> LiveView.redirect(to: ~p"/")
-
-      {:halt, socket}
+      socket
+      |> LiveView.put_flash(:error, "You are not authorized to perform this action")
+      |> LiveView.redirect(to: ~p"/")
+      |> halt()
     end
   end
 
-  # Must be called after :setup_season has run
+  # Require a valid season to be present in the URL
+  #
+  # Must be called after :setup_season has run.
+  #
   def on_mount(:require_season, _params, _session, socket) do
     if socket.assigns[:season] do
       {:cont, socket}
@@ -394,6 +415,8 @@ defmodule RMWeb.Live.Util do
     end
   end
 
+  # Parse season from URL params, if present
+  #
   def on_mount(:setup_season, params, _session, socket) do
     with {:ok, season_str} <- Map.fetch(params, "season"),
          {season, ""} <- Integer.parse(season_str) do
@@ -404,6 +427,8 @@ defmodule RMWeb.Live.Util do
     end
   end
 
+  # Setup client timezone based on connection parameters, defaulting to "Etc/UTC" if not provided
+  #
   def on_mount(:setup_timezone, _params, _session, socket) do
     timezone = LiveView.get_connect_params(socket)["timezone"] || "Etc/UTC"
 
@@ -417,6 +442,10 @@ defmodule RMWeb.Live.Util do
     {:cont, assign(socket, timezone: canonical_timezone)}
   end
 
+  # Setup URI based on connection parameters
+  #
+  # See `push_query/2` for more information.
+  #
   def on_mount(:setup_uri, _params, _session, socket) do
     socket =
       LiveView.attach_hook(socket, :setup_uri, :handle_params, fn _params, uri, socket ->
