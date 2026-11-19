@@ -60,6 +60,14 @@ defmodule RM.Local.EventRegistration do
     |> Changeset.put_embed(:log, [Log.new("rescinded", params) | registration.log])
   end
 
+  @doc "Create a changeset for restoring or promoting an event registration"
+  @spec attend_changeset(t, map) :: Changeset.t(t)
+  def attend_changeset(registration, params) do
+    registration
+    |> Changeset.change(rescinded: false, waitlisted: false)
+    |> Changeset.put_embed(:log, [Log.new("registered", params) | registration.log])
+  end
+
   #
   # Protocols
   #
