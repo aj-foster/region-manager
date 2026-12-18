@@ -16,6 +16,8 @@ config :appsignal, :config,
     "Keila.Mailings.DeliverScheduledCampaignsWorker#perform"
   ]
 
+config :rm, RM.System.AppsignalSampler, rates: %{RMWeb.TeamLive.Show => 10}
+
 config :logger, level: :info
 
 config :swoosh, api_client: Swoosh.ApiClient.Finch, finch_name: RM.Finch
