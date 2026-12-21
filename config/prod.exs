@@ -13,7 +13,8 @@ config :appsignal, :config,
     "RMWeb.RegionController#teams",
     "RMWeb.RegionController#videos",
     "Keila.Mailings.CampaignRenderRescueWorker#perform",
-    "Keila.Mailings.DeliverScheduledCampaignsWorker#perform"
+    "Keila.Mailings.DeliverScheduledCampaignsWorker#perform",
+    "RM.Email.CampaignRenderRescueWorker#perform"
   ]
 
 config :rm, RM.System.AppsignalSampler, rates: %{RMWeb.TeamLive.Show => 10}
